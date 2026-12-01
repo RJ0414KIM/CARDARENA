@@ -3915,9 +3915,11 @@
       const btn = document.getElementById('toggleShutdownBtn');
       const reasonEl = document.getElementById('shutdownReasonText');
       const sc = state.dailyShutdownSchedule;
+      const devPanelEl = document.getElementById('devPanel');
+      const devPanelOpen = Boolean(devPanelEl && devPanelEl.style.display === 'block');
       const schedActive = isScheduledShutdownActiveNow();
       const manualActive = Boolean(state.serverShutdown && state.serverShutdown.active === true);
-      const isDown = manualActive || schedActive;
+      const isDown = !devPanelOpen && (manualActive || schedActive);
 
       if (overlay) {
         if (isDown) {
