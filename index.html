@@ -2299,17 +2299,39 @@
       openModal('devLoginModal');
       setTimeout(() => document.getElementById('devPwInput').focus(), 40);
     }
+
     function submitDevLogin() {
-      if (document.getElementById('devPwInput').value.trim() !== DEV_ADMIN_PW) {
+      const pwEl = document.getElementById('devPwInput');
+      const pw = (pwEl ? pwEl.value : '').trim();
+      if (pw !== DEV_ADMIN_PW) {
         showToast('❌ 개발자 비밀번호가 일치하지 않습니다.');
         return;
       }
+
+      state.serverShutdown = { active: false, reason: '' };
+      if (typeof manualShutdownOverrideUntil !== 'undefined') {
+        manualShutdownOverrideUntil = Date.now() + 30000;
+      }
+      if (typeof persistLocal === 'function') {
+        persistLocal();
+      }
+
+      if (typeof fbRef !== 'undefined' && fbRef) {
+        fbRef.child('serverShutdown').set({ active: false, reason: '' }).catch(() => {});
+      }
+
       closeModal('devLoginModal');
       document.getElementById('shutdownOverlay').classList.remove('open');
-      hideAllMainScreens();
+      if (typeof hideAllMainScreens === 'function') {
+        hideAllMainScreens();
+      }
       document.getElementById('devPanel').style.display = 'block';
-      addAuditLog('개발자(4. 김로준) 권한 콘솔 접속');
+      addAuditLog('개발자(4. 김로준) 권한 콘솔 접속 (셧다운 해제)');
+      if (typeof renderDevPanel === 'function') {
+        renderDevPanel();
+      }
       renderAll();
+      showToast('🛠️ 개발자 콘솔에 접속했습니다!');
     }
 
     function hideAllMainScreens() {
