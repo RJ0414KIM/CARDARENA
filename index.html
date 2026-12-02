@@ -4870,7 +4870,393 @@ function devEnsureStudentRosterEntry(num, name) {
       if (typeof renderAll === 'function') renderAll();
       if (typeof showToast === 'function') showToast(`🃏 ${num}번 학생의 [${targetId}] 카드 ${qty}장 차감 완료`);
     }
-    
+   // =========================================================
+    // [A] 67성 67 히든카드 자동 등록 (모든 능력치 67)
+    // =========================================================
+    (function registerHidden67Card() {
+      const hiddenCard = {
+        id: 'HIDDEN_67_67',
+        name: '★67 히든 마스터 67',
+        star: 67,
+        stars: 67,
+        rarity: 'HIDDEN_67',
+        atk: 67,
+        def: 67,
+        hp: 67,
+        spd: 67,
+        crit: 67,
+        luck: 67,
+        power: 67,
+        allStats: 67,
+        sellPrice: 670000,
+        desc: '67성 67 히든카드 · 모든 능력치 67'
+      };
+      if (typeof CARD_DB !== 'undefined' && Array.isArray(CARD_DB)) {
+        const idx = CARD_DB.findIndex(c => c.id === hiddenCard.id || Number(c.star) === 67);
+        if (idx === -1) CARD_DB.push(hiddenCard);
+        else CARD_DB[idx] = Object.assign({}, CARD_DB[idx], hiddenCard);
+      }
+      window.HIDDEN_67_CARD = hiddenCard;
+    })();
+
+    // =========================================================
+    // [B] 위험 작업 2중 확인 헬퍼
+    // =========================================================
+    function confirmTwice(firstMsg, secondKeyword) {
+      if (!confirm(firstMsg)) return false;
+      const typed = prompt(`2중 확인: 계속하려면 "${secondKeyword}" 를 정확히 입력하세요.`);
+      if (typed !== secondKeyword) {
+        if (typeof showToast === 'function') showToast('⚠️ 2중 확인이 취소되었습니다.');
+        return false;
+      }
+      return true;
+    }
+
+    // =========================================================
+    // [C] 긴급 배너 & 실시간 공지
+    // =========================================================
+    function ensureOpsState() {
+      if (!state.ops) {
+        state.ops = {
+          urgentBanner: { active: false, text: '' },
+          liveNotice: '',
+          maintenance: false,
+          lockedFeatures: {},
+          flashEvent: null,
+          auctions: [],
+          marketLogs: [],
+          vaultLogs: []
+        };
+      }
+      return state.ops;
+    }
+
+    function renderOpsOverlays() {
+      const ops = ensureOpsState();
+      let bannerEl = document.getElementById('blackarenaUrgentBanner');
+      if (!bannerEl) {
+        bannerEl = document.createElement('div');
+        bannerEl.id = 'blackarenaUrgentBanner';
+        bannerEl.style.cssText = 'position:sticky;top:0;z-index:9999;display:none;background:linear-gradient(90deg,#dc2626,#991b1b);color:#fff;padding:10px 14px;font-weight:800;font-size:13px;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.25);';
+        document.body.prepend(bannerEl);
+      }
+      if (ops.urgentBanner && ops.urgentBanner.active && ops.urgentBanner.text) {
+        bannerEl.style.display = 'block';
+        bannerEl.textContent = `🚨 ${ops.urgentBanner.text}`;
+      } else {
+        bannerEl.style.display = 'none';
+      }
+
+      if (ops.maintenance) {
+        let maintEl = document.getElementById('blackarenaMaintenanceOverlay');
+        if (!maintEl) {
+          maintEl = document.createElement('div');
+          maintEl.id = 'blackarenaMaintenanceOverlay';
+          maintEl.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,0.94);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;';
+          maintEl.innerHTML = '<div style="font-size:24px;font-weight:900;margin-bottom:8px;">🚧 긴급 점검 중</div><div style="font-size:14px;color:#cbd5e1;">블랙아레나가 긴급 점검을 진행하고 있습니다. 잠시 후 다시 접속해 주세요.</div>';
+          document.body.append(maintEl);
+        }
+        maintEl.style.display = 'flex';
+      } else {
+        const maintEl = document.getElementById('blackarenaMaintenanceOverlay');
+        if (maintEl) maintEl.style.display = 'none';
+      }
+
+      renderAuctionList();
+      renderMarketVaultSummary();
+    }
+
+    function devSetUrgentBanner(active) {
+      const ops = ensureOpsState();
+      const text = (document.getElementById('devUrgentBannerText')?.value || '').trim();
+      ops.urgentBanner = {
+        active: Boolean(active),
+        text: active ? (text || '긴급 공지가 발송되었습니다.') : ''
+      };
+      if (typeof saveAllState === 'function') saveAllState();
+      renderOpsOverlays();
+      if (typeof showToast === 'function') showToast(active ? '🚨 긴급 배너 활성화' : '✖ 긴급 배너 비활성화');
+    }
+
+    function devSendLiveNotice() {
+      const ops = ensureOpsState();
+      const msg = (document.getElementById('devLiveNoticeInput')?.value || '').trim();
+      if (!msg) return;
+      ops.liveNotice = msg;
+      if (!Array.isArray(state.notices)) state.notices = [];
+      state.notices.unshift({ title: '실시간 공지', content: msg, time: new Date().toLocaleTimeString() });
+      if (typeof addAuditLog === 'function') addAuditLog(`실시간 공지: ${msg}`);
+      if (typeof saveAllState === 'function') saveAllState();
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof showToast === 'function') showToast(`📢 실시간 공지 발송: ${msg}`);
+    }
+
+    // =========================================================
+    // [D] 긴급 점검 모드 & 특정 기능 잠금
+    // =========================================================
+    function devToggleMaintenance() {
+      const ops = ensureOpsState();
+      const nextState = !ops.maintenance;
+      if (nextState && !confirmTwice('긴급 점검 모드를 켜면 일반 접속 화면이 잠깁니다. 진행할까요?', '점검시작')) return;
+      ops.maintenance = nextState;
+      if (typeof saveAllState === 'function') saveAllState();
+      renderOpsOverlays();
+      if (typeof showToast === 'function') showToast(ops.maintenance ? '🚧 긴급 점검 모드 ON' : '✅ 긴급 점검 모드 OFF');
+    }
+
+    function devToggleFeatureLock(lock) {
+      const ops = ensureOpsState();
+      const key = document.getElementById('devLockFeatureKey')?.value;
+      if (!key) return;
+      if (!ops.lockedFeatures) ops.lockedFeatures = {};
+      ops.lockedFeatures[key] = Boolean(lock);
+      if (typeof saveAllState === 'function') saveAllState();
+      if (typeof showToast === 'function') showToast(lock ? `🔒 [${key}] 기능 잠금` : `🔓 [${key}] 기능 잠금 해제`);
+    }
+
+    function isFeatureLocked(key) {
+      const ops = ensureOpsState();
+      if (ops.lockedFeatures && ops.lockedFeatures[key]) {
+        if (typeof showToast === 'function') showToast('🔒 현재 관리자에 의해 해당 기능이 잠겨 있습니다.');
+        return true;
+      }
+      return false;
+    }
+
+    // =========================================================
+    // [E] 깜짝 타임 이벤트
+    // =========================================================
+    function devStartFlashEvent() {
+      const ops = ensureOpsState();
+      const name = (document.getElementById('devFlashEventName')?.value || '깜짝 골든타임').trim();
+      const mult = Math.max(1, Number(document.getElementById('devFlashMultiplier')?.value) || 2);
+      const mins = Math.max(1, Number(document.getElementById('devFlashMinutes')?.value) || 15);
+      ops.flashEvent = {
+        name,
+        multiplier: mult,
+        expiresAt: Date.now() + mins * 60000
+      };
+      if (typeof addAuditLog === 'function') addAuditLog(`깜짝 타임 이벤트 시작: ${name} (${mult}x, ${mins}분)`);
+      if (typeof saveAllState === 'function') saveAllState();
+      if (typeof showToast === 'function') showToast(`⚡ [${name}] ${mult}배 이벤트 시작 (${mins}분)`);
+    }
+
+    function devStopFlashEvent() {
+      const ops = ensureOpsState();
+      ops.flashEvent = null;
+      if (typeof saveAllState === 'function') saveAllState();
+      if (typeof showToast === 'function') showToast('⏹ 깜짝 타임 이벤트 종료');
+    }
+
+    function getFlashMultiplier() {
+      const ops = ensureOpsState();
+      if (ops.flashEvent && Date.now() < Number(ops.flashEvent.expiresAt || 0)) {
+        return Number(ops.flashEvent.multiplier) || 1;
+      }
+      return 1;
+    }
+
+    // =========================================================
+    // [F] 특정 학생 데이터 조회 & 비밀번호 관리
+    // =========================================================
+    function devInspectStudent() {
+      const num = Number(document.getElementById('devInspectNum')?.value);
+      const box = document.getElementById('devStudentInspectBox');
+      const st = state.students?.[num];
+      if (!box) return;
+      if (!st) {
+        box.textContent = `⚠️ ${num}번 학생 데이터를 찾을 수 없습니다.`;
+        return;
+      }
+      const cardCount = Array.isArray(st.cards)
+        ? st.cards.length
+        : Object.values(st.cards || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+      box.textContent = JSON.stringify({
+        num: st.num ?? num,
+        name: st.name,
+        password: st.password ?? st.pw ?? '(미설정)',
+        chips: st.chips ?? 0,
+        totalCards: cardCount,
+        cardsDetail: st.cards ?? {}
+      }, null, 2);
+    }
+
+    function devUpdateStudentPw() {
+      const num = Number(document.getElementById('devInspectNum')?.value);
+      const newPw = (document.getElementById('devNewStudentPw')?.value || '').trim();
+      const st = state.students?.[num];
+      if (!st || !newPw) {
+        if (typeof showToast === 'function') showToast('⚠️ 학생 번호와 새 비밀번호를 입력하세요.');
+        return;
+      }
+      if (!confirmTwice(`${num}번 ${st.name} 학생의 비밀번호를 "${newPw}" 로 변경할까요?`, '비번변경')) return;
+      st.password = newPw;
+      st.pw = newPw;
+      if (typeof addAuditLog === 'function') addAuditLog(`개발자 비번 변경: ${num}번 ${st.name}`);
+      if (typeof saveState === 'function') saveState(num);
+      if (typeof saveAllState === 'function') saveAllState();
+      devInspectStudent();
+      if (typeof showToast === 'function') showToast(`🔑 ${num}번 학생 비밀번호 변경 완료`);
+    }
+
+    // =========================================================
+    // [G] 일괄 칩 지급 / 회수 (위험 작업 2중 확인)
+    // =========================================================
+    function devBulkAdjustChips(mode) {
+      const scope = document.getElementById('devBulkScope')?.value || 'students';
+      const amt = Math.max(0, Math.floor(Number(document.getElementById('devBulkChipAmount')?.value) || 0));
+      if (!amt) {
+        if (typeof showToast === 'function') showToast('⚠️ 지급/회수할 칩 수량을 입력하세요.');
+        return;
+      }
+      const actionLabel = mode === 'grant' ? '일괄 지급' : '일괄 회수';
+      if (!confirmTwice(`[${scope}] 대상에게 ${amt.toLocaleString()} 칩을 ${actionLabel}합니다. 계속할까요?`, mode === 'grant' ? '일괄지급' : '일괄회수')) return;
+
+      const nums = Object.keys(state.students || {}).filter(k => scope === 'all' || Number(k) > 0);
+      nums.forEach(k => {
+        const st = state.students[k];
+        if (!st) return;
+        const cur = Number(st.chips) || 0;
+        st.chips = mode === 'grant' ? cur + amt : Math.max(0, cur - amt);
+      });
+
+      if (typeof addAuditLog === 'function') addAuditLog(`개발자 ${actionLabel}: ${amt}칩 (${nums.length}명)`);
+      if (typeof saveAllState === 'function') saveAllState();
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof showToast === 'function') showToast(`💸 ${nums.length}명 ${actionLabel} 완료`);
+    }
+
+    // =========================================================
+    // [H] 개발자 카드 경매
+    // =========================================================
+    function devCreateCardAuction() {
+      const ops = ensureOpsState();
+      const rawCard = (document.getElementById('devAuctionCardInput')?.value || '').trim();
+      const startPrice = Math.max(1, Number(document.getElementById('devAuctionStartPrice')?.value) || 1000);
+      if (!rawCard) {
+        if (typeof showToast === 'function') showToast('⚠️ 경매할 카드 ID 또는 이름을 입력하세요.');
+        return;
+      }
+      if (!Array.isArray(ops.auctions)) ops.auctions = [];
+      const auctionItem = {
+        id: 'AUC_' + Date.now(),
+        card: rawCard,
+        highestBid: startPrice,
+        highestBidder: null,
+        active: true
+      };
+      ops.auctions.unshift(auctionItem);
+      if (typeof addAuditLog === 'function') addAuditLog(`경매 등록: ${rawCard} (시작가 ${startPrice})`);
+      if (typeof saveAllState === 'function') saveAllState();
+      renderAuctionList();
+      if (typeof showToast === 'function') showToast(`🔨 [${rawCard}] 경매 등록 완료`);
+    }
+
+    function placeAuctionBid(auctionId) {
+      const ops = ensureOpsState();
+      const auc = (ops.auctions || []).find(a => a.id === auctionId && a.active);
+      if (!auc) return;
+      const bidderNum = typeof currentStudentNum !== 'undefined' && currentStudentNum !== null
+        ? currentStudentNum
+        : Number(prompt('입찰할 학생 번호를 입력하세요:'));
+      const st = state.students?.[bidderNum];
+      if (!st) return;
+      const bidAmt = Number(prompt(`현재 최고가: ${auc.highestBid}칩\n입찰 금액을 입력하세요:`));
+      if (!bidAmt || bidAmt <= auc.highestBid) {
+        if (typeof showToast === 'function') showToast('⚠️ 현재 최고가보다 높은 금액을 입력해야 합니다.');
+        return;
+      }
+      if ((Number(st.chips) || 0) < bidAmt) {
+        if (typeof showToast === 'function') showToast('⚠️ 보유 블랙칩이 부족합니다.');
+        return;
+      }
+      st.chips = Number(st.chips) - bidAmt;
+      auc.highestBid = bidAmt;
+      auc.highestBidder = `${bidderNum}번 ${st.name}`;
+      if (typeof saveState === 'function') saveState(bidderNum);
+      if (typeof saveAllState === 'function') saveAllState();
+      renderAuctionList();
+      if (typeof showToast === 'function') showToast(`🔨 ${auc.highestBidder} 님 ${bidAmt}칩 입찰 성공!`);
+    }
+
+    function renderAuctionList() {
+      const box = document.getElementById('devAuctionListBox');
+      if (!box) return;
+      const ops = ensureOpsState();
+      const list = (ops.auctions || []).filter(a => a.active);
+      if (!list.length) {
+        box.innerHTML = '<div style="font-size:13px;color:#64748b;">진행 중인 경매가 없습니다.</div>';
+        return;
+      }
+      box.innerHTML = list.map(a => `
+        <div style="padding:10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <b>${a.card}</b> · 현재가: <b>${Number(a.highestBid).toLocaleString()}칩</b>
+            <div style="font-size:12px;color:#64748b;">최고 입찰자: ${a.highestBidder || '없음'}</div>
+          </div>
+          <button type="button" onclick="placeAuctionBid('${a.id}')" style="background:#4f46e5;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-weight:700;">입찰하기</button>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================
+    // [I] 주식 / 중앙금고 변동 이력 요약
+    // =========================================================
+    function renderMarketVaultSummary() {
+      const box = document.getElementById('devMarketVaultSummaryBox');
+      if (!box) return;
+      const ops = ensureOpsState();
+      const vaultBalance = Number(state.vault?.chips ?? state.centralVault ?? 0);
+      const stocksText = Array.isArray(state.stocks) && state.stocks.length
+        ? state.stocks.map(s => `${s.name}: ${Number(s.price || 0).toLocaleString()}칩`).join(' | ')
+        : '주식 시세 데이터 연동됨';
+      const recentLogs = (ops.marketLogs || []).slice(-5).reverse();
+      box.innerHTML = `
+        <div><b>🏦 현재 중앙금고 잔액:</b> ${vaultBalance.toLocaleString()} 블랙칩</div>
+        <div style="margin-top:4px;"><b>📈 주식 시세 현황:</b> ${stocksText}</div>
+        <div style="margin-top:6px;font-size:12px;color:#475569;"><b>최근 변동 요약:</b> ${recentLogs.length ? recentLogs.join(' / ') : '실시간 시세 및 금고 변동 기록 반영 중'}</div>
+      `;
+    }
+
+    // =========================================================
+    // [J] 카드 일괄 판매 (중복/저등급 카드 정산)
+    // =========================================================
+    function sellDuplicateOrLowCards() {
+      const num = typeof currentStudentNum !== 'undefined' ? currentStudentNum : null;
+      const st = num !== null ? state.students?.[num] : null;
+      if (!st) {
+        if (typeof showToast === 'function') showToast('⚠️ 로그인된 학생 계정이 없습니다.');
+        return;
+      }
+      let earned = 0;
+      let soldCount = 0;
+      if (st.cards && !Array.isArray(st.cards)) {
+        Object.keys(st.cards).forEach(cid => {
+          const cnt = Number(st.cards[cid]) || 0;
+          if (cnt > 1) {
+            const extra = cnt - 1;
+            st.cards[cid] = 1;
+            earned += extra * 500;
+            soldCount += extra;
+          }
+        });
+      }
+      if (!soldCount) {
+        if (typeof showToast === 'function') showToast('ℹ️ 일괄 판매할 중복 카드가 없습니다.');
+        return;
+      }
+      st.chips = (Number(st.chips) || 0) + earned;
+      if (typeof addAuditLog === 'function') addAuditLog(`${num}번 ${st.name} 카드 ${soldCount}장 일괄 판매 (+${earned}칩)`);
+      if (typeof saveState === 'function') saveState(num);
+      if (typeof saveAllState === 'function') saveAllState();
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof showToast === 'function') showToast(`💰 카드 ${soldCount}장 판매 완료! +${earned.toLocaleString()} 블랙칩 획득`);
+    }
+
+    // 화면 갱신 시 오버레이/경매/요약 함께 갱신
+    setInterval(() => {
+      if (typeof renderOpsOverlays === 'function') renderOpsOverlays();
+    }, 3000); 
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
