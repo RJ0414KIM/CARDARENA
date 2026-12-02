@@ -2027,7 +2027,9 @@
           isSocketConnected = snap.val() !== false;
           updateSyncBadge('🟢 실시간 연결됨', true);
         });
-
+db.ref('.info/serverTimeOffset').on('value', snap => {
+          serverTimeOffsetMs = Number(snap.val() || 0);
+        });
         fbRef.on('value', snap => {
           const val = snap.val();
           if (val) {
