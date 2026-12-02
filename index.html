@@ -4618,7 +4618,160 @@ db.ref('.info/serverTimeOffset').on('value', snap => {
 
       document.getElementById('devAuditLogs').innerHTML = normalizeLogs(state.auditLogs).map(l => `<div>${l}</div>`).join('');
     }
+function devEnsureStudentRosterEntry(num, name) {
+      if (typeof STUDENT_ROSTER !== 'undefined' && Array.isArray(STUDENT_ROSTER)) {
+        const exists = STUDENT_ROSTER.some(s => Number(s.num) === Number(num));
+        if (!exists) {
+          STUDENT_ROSTER.push({ num: Number(num), name: String(name) });
+          STUDENT_ROSTER.sort((a, b) => Number(a.num) - Number(b.num));
+        }
+      }
+    }
 
+    function devBuildFreshStudent(num, name) {
+      if (typeof createDefaultStudent === 'function') {
+        const base = createDefaultStudent(Number(num), String(name));
+        return Object.assign({}, base, {
+          num: Number(num),
+          name: String(name),
+          chips: 0,
+          cards: {},
+          inventory: [],
+          updatedAt: Date.now()
+        });
+      }
+      return {
+        num: Number(num),
+        name: String(name),
+        chips: 0,
+        cards: {},
+        inventory: [],
+        updatedAt: Date.now()
+      };
+    }
+
+    // 1. 학생 계정 추가
+    function devAddStudent() {
+      const num = Number(document.getElementById('devStudentNum')?.value);
+      const name = (document.getElementById('devStudentName')?.value || '').trim();
+      if (!num || num < 0 || !name) {
+        if (typeof showToast === 'function') showToast('⚠️ 번호와 이름을 모두 입력하세요.');
+        return;
+      }
+      if (state.students && state.students[num]) {
+        if (typeof showToast === 'function') showToast(`⚠️ 이미 ${num}번 계정이 존재합니다.`);
+        return;
+      }
+
+      devEnsureStudentRosterEntry(num, name);
+      state.students[num] = devBuildFreshStudent(num, name);
+
+      if (typeof addAuditLog === 'function') addAuditLog(`개발자 계정 추가: ${num}번 ${name}`);
+      if (typeof saveState === 'function') saveState(num);
+      if (typeof saveAllState === 'function') saveAllState();
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof showToast === 'function') showToast(`✅ ${num}번 ${name} 계정 추가 완료`);
+    }
+
+    // 2. 학생 계정 초기화
+    function devResetStudent() {
+      const num = Number(document.getElementById('devStudentNum')?.value);
+      const st = state.students?.[num];
+      if (!num || !st) {
+        if (typeof showToast === 'function') showToast('⚠️ 해당 번호의 학생 계정을 찾을 수 없습니다.');
+        return;
+      }
+      if (!confirm(`${num}번 ${st.name} 계정을 초기화할까요?`)) return;
+
+      const keepName = st.name || `${num}번`;
+      devEnsureStudentRosterEntry(num, keepName);
+      state.students[num] = devBuildFreshStudent(num, keepName);
+
+      if (typeof addAuditLog === 'function') addAuditLog(`개발자 계정 초기화: ${num}번 ${keepName}`);
+      if (typeof saveState === 'function') saveState(num);
+      if (typeof saveAllState === 'function') saveAllState();
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof showToast === 'function') showToast(`🔄 ${num}번 ${keepName} 계정 초기화 완료`);
+    }
+
+    // 3. 학생 계정 삭제
+    function devDeleteStudent() {
+      const num = Number(document.getElementById('devStudentNum')?.value);
+      const st = state.students?.[num];
+      if (!num || !st) {
+        if (typeof showToast === 'function') showToast('⚠️ 해당 번호의 학생 계정을 찾을 수 없습니다.');
+        return;
+      }
+      const targetName = st.name || `${num}번`;
+      if (!confirm(`${num}번 ${targetName} 계정을 완전히 삭제할까요?`)) return;
+
+      delete state.students[num];
+      if (typeof STUDENT_ROSTER !== 'undefined' && Array.isArray(STUDENT_ROSTER)) {
+        const idx = STUDENT_ROSTER.findIndex(s => Number(s.num) === Number(num));
+        if (idx !== -1) STUDENT_ROSTER.splice(idx, 1);
+      }
+
+      if (typeof fbRef !== 'undefined' && fbRef) {
+        fbRef.child(`students/${num}`).remove();
+      }
+      if (typeof addAuditLog === 'function') addAuditLog(`개발자 계정 삭제: ${num}번 ${targetName}`);
+      if (typeof saveAllState === 'function') saveAllState();
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof showToast === 'function') showToast(`🗑️ ${num}번 ${targetName} 계정 삭제 완료`);
+    }
+
+    // 4. 학생 보유 카드 차감
+    function devDeductStudentCard() {
+      const num = Number(document.getElementById('devCardStudentNum')?.value);
+      const query = (document.getElementById('devCardIdOrName')?.value || '').trim();
+      const qty = Math.max(1, Number(document.getElementById('devCardRemoveQty')?.value) || 1);
+      const st = state.students?.[num];
+
+      if (!num || !st || !query) {
+        if (typeof showToast === 'function') showToast('⚠️ 학생 번호와 카드 ID 또는 이름을 입력하세요.');
+        return;
+      }
+
+      let targetId = query;
+      if (typeof CARD_DB !== 'undefined' && Array.isArray(CARD_DB)) {
+        const found = CARD_DB.find(c => String(c.id) === query || String(c.name) === query);
+        if (found) targetId = found.id;
+      }
+
+      let deducted = false;
+      if (st.cards && !Array.isArray(st.cards) && typeof st.cards[targetId] === 'number' && st.cards[targetId] > 0) {
+        st.cards[targetId] = Math.max(0, st.cards[targetId] - qty);
+        if (st.cards[targetId] === 0) delete st.cards[targetId];
+        deducted = true;
+      } else if (Array.isArray(st.cards)) {
+        let removedCount = 0;
+        const nextCards = st.cards.filter(item => {
+          const itemId = typeof item === 'object' && item !== null ? item.id : item;
+          const itemName = typeof item === 'object' && item !== null ? item.name : '';
+          const matched = String(itemId) === String(targetId) || (itemName && String(itemName) === query);
+          if (matched && removedCount < qty) {
+            removedCount++;
+            deducted = true;
+            return false;
+          }
+          return true;
+        });
+        st.cards = nextCards;
+      }
+
+      if (!deducted) {
+        if (typeof showToast === 'function') showToast('⚠️ 해당 학생에게 차감할 카드가 없습니다.');
+        return;
+      }
+
+      st.updatedAt = Date.now();
+      if (typeof addAuditLog === 'function') addAuditLog(`개발자 카드 차감: ${num}번 [${targetId}] ${qty}장`);
+      if (typeof saveState === 'function') saveState(num);
+      if (typeof saveAllState === 'function') saveAllState();
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof showToast === 'function') showToast(`🃏 ${num}번 학생의 [${targetId}] 카드 ${qty}장 차감 완료`);
+    }
+    
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
