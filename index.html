@@ -3796,16 +3796,17 @@ db.ref('.info/serverTimeOffset').on('value', snap => {
     }
 
     function reviewMindVoice(voiceId, decision) {
-      const item = state.mindVoices.find(v => v.id === voiceId);
+      const item = state.mindVoices.find(v => String(v.id) === String(voiceId));
       if (!item) return;
       item.status = decision;
       item.reviewNote = decision === 'approved' ? '개발자 승인됨' : '개발자 반려됨';
       if (decision === 'approved' && state.students[item.fromNum]) {
         state.students[item.fromNum].chips = Number(state.students[item.fromNum].chips) + 2000;
       }
-      addAuditLog(`마음의 소리 ${decision === 'approved' ? '승인(+2,000칩)' : '반려'}: ${item.fromNum}번 ${item.fromName}`);
+      addAuditLog(`마음의 소리 ${decision === 'approved' ? '승인(+2,000칩)' : '반려'}: ${item.fromNum}번`);
       saveState();
-      showToast(decision === 'approved' ? '✅ 마음의 소리를 승인하고 +2,000 블랙칩을 지급했습니다!' : '⛔ 마음의 소리를 반려 처리했습니다.');
+      if (item.fromNum) saveState(item.fromNum);
+      showToast(decision === 'approved' ? '✅ 마음의 소리를 승인하고 +2,000 블랙칩을 지급했습니다!' : '🚫 마음의 소리를 반려했습니다.');
     }
 
     /* ================= 중앙 금고 · 공지 · 예약 셧다운 & 수동 셧다운 ================= */
