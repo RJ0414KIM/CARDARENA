@@ -4057,12 +4057,12 @@ db.ref('.info/serverTimeOffset').on('value', snap => {
         }
 
         const achievements = [
-          { name: '첫 발걸음', desc: '활동 점수 10점 달성', ok: (st.activityScore || 0) >= 10 },
+          { name: '첫 발걸음', desc: '활동 점수 100점 달성', ok: (st.activityScore || 0) >= 100 },
           { name: '인생 역전', desc: '일일 뽑기 1,000,000 블랙칩 당첨', ok: Boolean(st.wonMillionDaily) },
           { name: '카드 수집가', desc: '고유 카드 10종 이상 수집', ok: Object.keys(st.cards || {}).length >= 10 },
-          { name: '수다쟁이(도배 제외)', desc: '유효 채팅 20회 달성', ok: (st.validChatCount || 0) >= 20 },
-          { name: '뽑기 마니아', desc: '뽑기 15회 진행', ok: (st.gachaCount || 0) >= 15 },
-          { name: '전설의 주인', desc: '전설의 동물 1종 이상 획득', ok: beasts.length >= 1 }
+          { name: '수다쟁이(도배 제외)', desc: '유효 채팅 150회 달성', ok: (st.validChatCount || 0) >= 150 },
+          { name: '뽑기 마니아', desc: '뽑기 500회 진행', ok: (st.gachaCount || 0) >= 500 },
+          { name: '전설의 주인', desc: '전설의 동물 3종 이상 획득', ok: beasts.length >= 3 }
         ];
         document.getElementById('achievementsDisplay').innerHTML = achievements.map(a => `
           <div class="achieve-item ${a.ok ? 'unlocked' : ''}">
