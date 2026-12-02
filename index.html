@@ -1360,6 +1360,105 @@
           <button type="button" onclick="devDeductStudentCard()" style="background:#b91c1c;color:#fff;">➖ 카드 차감</button>
         </div>
       </div>
+      <!-- [1] 긴급 배너 & 실시간 공지 제어 -->
+      <div class="panel-card" style="margin-top:18px;">
+        <div class="panel-title">🚨 긴급 배너 & 실시간 공지</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+          <input id="devUrgentBannerText" type="text" placeholder="상단 긴급 배너 문구 입력">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" onclick="devSetUrgentBanner(true)" style="background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;">🚨 긴급 배너 켜기</button>
+            <button type="button" onclick="devSetUrgentBanner(false)" style="background:#334155;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;">✖ 배너 끄기</button>
+          </div>
+          <input id="devLiveNoticeInput" type="text" placeholder="실시간 공지 메시지 입력">
+          <button type="button" onclick="devSendLiveNotice()" style="background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;">📢 실시간 공지 발송</button>
+        </div>
+      </div>
+
+      <!-- [2] 긴급 점검 모드 & 특정 기능 잠금 -->
+      <div class="panel-card" style="margin-top:18px;">
+        <div class="panel-title">🛡️ 긴급 점검 모드 & 특정 기능 잠금</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" onclick="devToggleMaintenance()" style="background:linear-gradient(135deg,#ea580c,#c2410c);color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;">🚧 긴급 점검 토글</button>
+          <select id="devLockFeatureKey" style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+            <option value="gacha">카드/동물 뽑기</option>
+            <option value="roulette">일일 룰렛</option>
+            <option value="enhance">카드 강화·거래소</option>
+            <option value="shop">상점</option>
+            <option value="battle">배틀/레이드</option>
+            <option value="stock">미니 주식</option>
+            <option value="chat">실시간 채팅</option>
+            <option value="mindvoice">마음의 소리</option>
+          </select>
+          <button type="button" onclick="devToggleFeatureLock(true)" style="background:#b91c1c;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;">🔒 기능 잠금</button>
+          <button type="button" onclick="devToggleFeatureLock(false)" style="background:#059669;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;">🔓 잠금 해제</button>
+        </div>
+      </div>
+
+      <!-- [3] 깜짝 타임 이벤트 (확률/보상/변동폭 부스트) -->
+      <div class="panel-card" style="margin-top:18px;">
+        <div class="panel-title">⚡ 깜짝 타임 이벤트</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <input id="devFlashEventName" type="text" placeholder="이벤트명 (예: 골든타임 2배)" style="flex:1;min-width:160px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+          <input id="devFlashMultiplier" type="number" value="2" min="1" step="0.5" style="width:80px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+          <input id="devFlashMinutes" type="number" value="15" min="1" style="width:80px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+          <button type="button" onclick="devStartFlashEvent()" style="background:linear-gradient(135deg,#d97706,#b45309);color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;">⚡ 시작(분)</button>
+          <button type="button" onclick="devStopFlashEvent()" style="background:#475569;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;">⏹ 종료</button>
+        </div>
+      </div>
+
+      <!-- [4] 특정 학생 데이터 조회 & 비밀번호 관리 -->
+      <div class="panel-card" style="margin-top:18px;">
+        <div class="panel-title">🔎 특정 학생 데이터 & 비밀번호 관리</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <input id="devInspectNum" type="number" placeholder="학생 번호" style="width:100px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+          <button type="button" onclick="devInspectStudent()" style="background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;">🔍 데이터 조회</button>
+          <input id="devNewStudentPw" type="text" placeholder="새 비밀번호" style="width:130px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+          <button type="button" onclick="devUpdateStudentPw()" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;">🔑 비번 변경/초기화</button>
+        </div>
+        <pre id="devStudentInspectBox" style="margin-top:10px;padding:10px;border-radius:10px;background:#0f172a;color:#e2e8f0;font-size:12px;white-space:pre-wrap;max-height:200px;overflow:auto;">번호를 입력하고 [데이터 조회]를 누르세요.</pre>
+      </div>
+
+      <!-- [5] 일괄 칩 지급 / 회수 (위험 작업 2중 확인 적용) -->
+      <div class="panel-card" style="margin-top:18px;">
+        <div class="panel-title">💸 일괄 칩 지급 / 회수</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <select id="devBulkScope" style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+            <option value="students">전체 학생</option>
+            <option value="all">전체 계정(0번 포함)</option>
+          </select>
+          <input id="devBulkChipAmount" type="number" placeholder="칩 수량" min="1" style="width:120px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+          <button type="button" onclick="devBulkAdjustChips('grant')" style="background:linear-gradient(135deg,#059669,#047857);color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;">➕ 일괄 지급</button>
+          <button type="button" onclick="devBulkAdjustChips('deduct')" style="background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;">➖ 일괄 회수</button>
+        </div>
+      </div>
+
+      <!-- [6] 개발자 카드 경매 등록 & 입찰 -->
+      <div class="panel-card" style="margin-top:18px;">
+        <div class="panel-title">🔨 개발자 카드 경매</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <input id="devAuctionCardInput" type="text" placeholder="카드 ID 또는 이름 (예: 67성 히든)" style="flex:1;min-width:160px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+          <input id="devAuctionStartPrice" type="number" placeholder="시작가(칩)" value="10000" min="1" style="width:120px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+          <button type="button" onclick="devCreateCardAuction()" style="background:linear-gradient(135deg,#9333ea,#c026d3);color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;">📌 경매 등록</button>
+        </div>
+        <div id="devAuctionListBox" style="margin-top:10px;display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+
+      <!-- [7] 주식 / 금고 변동 이력 요약 -->
+      <div class="panel-card" style="margin-top:18px;">
+        <div class="panel-title">📊 주식 / 중앙금고 변동 이력 요약</div>
+        <div id="devMarketVaultSummaryBox" style="margin-top:8px;padding:10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;">
+          불러오는 중...
+        </div>
+      </div>
+
+      <!-- [8] 학생용 카드 일괄 판매 패널 (학생 화면 하단/탭에 함께 배치 가능) -->
+      <div class="panel-card" style="margin-top:18px;">
+        <div class="panel-title">♻️ 카드 일괄 판매 (잉여 카드 정리)</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+          <span style="font-size:13px;color:#475569;">선택/보유 저등급·중복 카드를 블랙칩으로 일괄 정산합니다.</span>
+          <button type="button" onclick="sellDuplicateOrLowCards()" style="background:linear-gradient(135deg,#0d9488,#0f766e);color:#fff;border:none;border-radius:10px;padding:8px 14px;font-weight:700;">💰 카드 일괄 판매 실행</button>
+        </div>
+      </div>
   </main>
 
   <!-- 모달들 -->
