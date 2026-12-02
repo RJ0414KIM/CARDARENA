@@ -1627,6 +1627,11 @@
     ];
 
     /* ================= 시간 조작 방지 로직 ================= */
+    let serverTimeOffsetMs = 0;
+
+    function getRealServerNow() {
+      return Date.now() + serverTimeOffsetMs;
+    }
     function loadTimeGuard() {
       try {
         const raw = localStorage.getItem(TIME_GUARD_KEY);
@@ -1648,18 +1653,13 @@
     }
 
     // 기기 날짜가 과거로 돌아가거나 미래로 임의 조작되는 것을 방지하는 단조 증가 일수
-    function getGuardedDayIndex() {
-      const guard = loadTimeGuard();
-      const rawDiff = Date.now() - BASE_EPOCH_MS;
-      const rawDay = rawDiff >= 0 ? Math.floor(rawDiff / 86400000) : 0;
+  function getGuardedDayIndex() {
+      const serverNow = getRealServerNow();
+      const rawDiff = serverNow - BASE_EPOCH_MS;
+      const serverDay = rawDiff >= 0 ? Math.floor(rawDiff / 86400000) : 0;
 
-      // 비정상적인 미래 날짜 점프(예: 365일 이상 갑자기 뜀)는 막고, 과거로 돌린 경우도 maxDay 유지
-      let effectiveDay = guard.maxDay;
-      if (rawDay >= guard.maxDay && rawDay <= guard.maxDay + 30) {
-        effectiveDay = rawDay;
-      } else if (rawDay > guard.maxDay + 30) {
-        effectiveDay = guard.maxDay;
-      }
+      const guard = loadTimeGuard();
+      const effectiveDay = Math.max(guard.maxDay, serverDay);
       if (effectiveDay > guard.maxDay) {
         saveTimeGuard(effectiveDay);
       }
