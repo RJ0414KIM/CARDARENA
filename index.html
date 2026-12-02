@@ -3212,7 +3212,7 @@ db.ref('.info/serverTimeOffset').on('value', snap => {
       }
       st.lastAttendDay = today;
       st.highestClaimedDay = Math.max(prevMax, today);
-      st.chips = Number(st.chips) + 5000;
+      st.chips = Number(st.chips) + 1;
       recordActivity(st.num, 3);
       addAuditLog(`${st.num}번 ${st.name} 출석체크 (+5,000 블랙칩)`);
       playFanfare(false);
